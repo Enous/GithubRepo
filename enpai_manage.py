@@ -24,6 +24,7 @@ import tkinter as tk
 from datetime import datetime
 from pathlib import Path
 import traceback
+from tempfile import TemporaryDirectory
 
 # Windows UTF-8
 if sys.stdout.encoding and sys.stdout.encoding.lower() not in ('utf-8', 'utf8'):
@@ -54,7 +55,7 @@ def fetch_repo_info(owner, repo):
     headers = {"Accept": "application/vnd.github.v3+json", "User-Agent": "EnpaiManage"}
     try:
         req = urllib.request.Request(f"https://api.github.com/repos/{owner}/{repo}", headers=headers)
-        with urllib.request.urlopen(req) as resp: return json.loads(resp.read().decode())
+        with urllib.request.urlopen(req, timeout=10) as resp: return json.loads(resp.read().decode())
     except:
         return {"full_name": f"{owner}/{repo}", "description": None, "clone_url": f"https://github.com/{owner}/{repo}.git"}
 
@@ -233,7 +234,7 @@ if GUI_MODE:
                     res = subprocess.run(cmd, cwd=self.data['path'], shell=True, capture_output=True, text=True)
                     if res.returncode == 0: self.after(0, lambda: messagebox.showinfo("Bilgi", "Kurulum Başarılı!"))
                     else: self.after(0, lambda: messagebox.showerror("Hata", f"Hata:\n{res.stderr}"))
-                except Exception as e: self.after(0, lambda: messagebox.showerror("Hata", str(e)))
+                except Exception as e: self.after(0, lambda error=str(e): messagebox.showerror("Hata", error))
                 finally: self.after(0, lambda: self.btn_dep.configure(state="normal", text=f"🛠️ Bağımlılıkları Kur"))
             threading.Thread(target=worker, daemon=True).start()
 
@@ -424,7 +425,7 @@ if GUI_MODE:
                     with urllib.request.urlopen(req) as resp:
                         data = json.loads(resp.read().decode())
                         self.after(0, lambda: self.disp_trends(data.get("items", [])[:20]))
-                except Exception as e: self.after(0, lambda: self.disp_trends_err(str(e)))
+                except Exception as e: self.after(0, lambda error=str(e): self.disp_trends_err(error))
             threading.Thread(target=worker, daemon=True).start()
 
         def disp_trends_err(self, e):
@@ -534,40 +535,85 @@ if GUI_MODE:
 
         def start_clone(self):
             urls = [u for u in self.url_in.get("0.0", "end").split('\n') if u.strip()]
-            if not urls: return
+            if not urls or self.btn_clone.cget("state") == "disabled": return
+            self.btn_clone.configure(state="disabled")
             self.prog.pack(fill="x", pady=(5, 15)); self.prog.set(0)
             q = queue.Queue()
             def worker():
                 total, success = len(urls), 0
+                errors = []
                 base_dir = Path(self.cfg.get("repos_dir", str(Path.home() / "EnpaiRepos")))
                 for i, url in enumerate(urls):
                     url = url.strip()
-                    if not url: continue
                     q.put(("prog", f"({i+1}/{total}) {url}", (i/total)))
                     try:
-                        match = re.search(r"github\.com[:/]([^/]+)/([^/\.]+)", url)
-                        if not match: continue
-                        owner, repo_name = match.groups(); repo_name = repo_name.replace(".git", "")
-                        info = fetch_repo_info(owner, repo_name); cat = detect_category(info); target = base_dir / cat / repo_name
-                        if target.exists(): continue
-                        target.mkdir(parents=True, exist_ok=True); c_url = info.get("clone_url", url)
-                        if subprocess.run(["git", "clone", "--depth", "1", c_url, str(target)], capture_output=True, text=True).returncode == 0:
-                            success += 1; d = info.get('description') or "Açıklama yok."
-                            with open(target / "info.txt", "w", encoding="utf-8") as f: f.write(f"Repo: {info.get('full_name')}\n{d}\n")
-                            rec_file = base_dir / "repos.json"; recs = []
-                            if rec_file.exists():
-                                with open(rec_file, "r", encoding="utf-8") as f: recs = json.load(f)
-                            recs.append({"name": info.get("full_name"), "category": cat, "path": str(target), "description": d, "date": datetime.now().strftime("%Y-%m-%d %H:%M")})
-                            with open(rec_file, "w", encoding="utf-8") as f: json.dump(recs, f, indent=2, ensure_ascii=False)
-                    except: pass
-                q.put(("done", f"✨ İşlem tamamlandı! {success} repo indirildi.", 1.0))
+                        match = re.fullmatch(
+                            r"(?:(?:https?://)?(?:www\.)?github\.com/|git@github\.com:)"
+                            r"([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)(?:/[^\s]*)?", url
+                        )
+                        if not match:
+                            raise ValueError("Geçerli bir GitHub depo bağlantısı girin.")
+                        owner, repo_name = match.groups()
+                        repo_name = repo_name.removesuffix(".git")
+                        if repo_name in ("", ".", ".."):
+                            raise ValueError("Geçersiz depo adı.")
+                        info = fetch_repo_info(owner, repo_name)
+                        category = detect_category(info)
+                        target = base_dir / category / repo_name
+                        if target.exists():
+                            if not target.is_dir() or any(target.iterdir()):
+                                raise FileExistsError(f"{repo_name} için hedef zaten dolu.")
+                            target.rmdir()
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        rec_file = base_dir / "repos.json"
+                        records = json.loads(rec_file.read_text(encoding="utf-8")) if rec_file.exists() else []
+                        description = info.get("description") or "Açıklama yok."
+                        name = info.get("full_name") or f"{owner}/{repo_name}"
+                        with TemporaryDirectory(prefix=".clone-", dir=target.parent) as staging:
+                            staged_repo = Path(staging) / "repo"
+                            result = subprocess.run(
+                                ["git", "clone", "--depth", "1", info["clone_url"], str(staged_repo)],
+                                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                timeout=180, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+                            )
+                            if result.returncode:
+                                detail = result.stderr.strip().splitlines()
+                                raise RuntimeError(detail[-1] if detail else "Git klonlama başarısız.")
+                            info_file = staged_repo / "info.txt"
+                            if not info_file.exists():
+                                info_file.write_text(f"Repo: {name}\n{description}\n", encoding="utf-8")
+                            records = [record for record in records if Path(record["path"]) != target]
+                            records.append({"name": name, "category": category, "path": str(target),
+                                            "description": description, "date": datetime.now().strftime("%Y-%m-%d %H:%M")})
+                            staged_records = Path(staging) / "repos.json"
+                            staged_records.write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
+                            staged_repo.rename(target)
+                            try:
+                                staged_records.replace(rec_file)
+                            except OSError:
+                                target.rename(staged_repo)
+                                raise
+                        success += 1
+                    except Exception as error:
+                        errors.append(f"{url}: {error}")
+                q.put(("done", success, errors))
             def check_queue():
                 try:
                     while True:
                         msg = q.get_nowait()
                         if msg[0] == "prog": self.lbl_status.configure(text=msg[1]); self.prog.set(msg[2])
                         elif msg[0] == "done":
-                            self.lbl_status.configure(text=msg[1], text_color=COLOR_SUCCESS); self.prog.pack_forget(); self.load_repos(); self.url_in.delete("0.0", "end"); return
+                            _, success, errors = msg
+                            status = f"{success} repo indirildi."
+                            if errors:
+                                status += f" {len(errors)} hata. {errors[0][:180]}"
+                            self.lbl_status.configure(text=status, text_color=COLOR_DANGER if errors else COLOR_SUCCESS)
+                            self.btn_clone.configure(state="normal")
+                            self.prog.pack_forget()
+                            self.load_repos()
+                            if not errors:
+                                self.url_in.delete("0.0", "end")
+                            return
                 except queue.Empty: pass
                 self.after(100, check_queue)
             threading.Thread(target=worker, daemon=True).start(); check_queue()
