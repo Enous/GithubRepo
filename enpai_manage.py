@@ -121,12 +121,14 @@ def groq_analyze(path, api_key):
 # ──────────────────────────────────────────
 
 # Premium Night Blue Palette
-COLOR_BG     = "#020617"
-COLOR_SIDE   = "#0f172a"
-COLOR_PANEL  = "#1e293b"
+COLOR_BG     = "#080e1b"
+COLOR_SIDE   = "#111a2d"
+COLOR_PANEL  = "#22334d"
 COLOR_ACCENT = "#38bdf8"
 COLOR_TEXT   = "#f8fafc"
-COLOR_BTN    = "#2563eb"
+COLOR_MUTED  = "#94a3b8"
+COLOR_BTN    = "#1d4ed8"
+COLOR_INPUT  = "#0b1324"
 COLOR_DANGER = "#ef4444"
 COLOR_SUCCESS= "#10b981"
 COLOR_AI     = "#8b5cf6"
@@ -156,8 +158,8 @@ if GUI_MODE:
             y = -10
             size = random.randint(1, 3)
             speed = random.uniform(1.0, 2.5)
-            alpha = random.randint(100, 255)
-            flake = self.create_oval(x, y, x+size, y+size, fill="#ffffff", outline="")
+            color = random.choice(("#243553", "#344767", "#52617b"))
+            flake = self.create_oval(x, y, x+size, y+size, fill=color, outline="")
             self.flakes.append([flake, speed])
 
         def animate(self):
@@ -169,7 +171,7 @@ if GUI_MODE:
                 if pos and pos[1] > self.winfo_height():
                     self.delete(f[0])
                     self.flakes.remove(f)
-            self.after(30, self.animate)
+            self.after(45, self.animate)
 
     class DetailsDialog(ctk.CTkToplevel):
         def __init__(self, master, repo_data, config, on_repo_changed):
@@ -296,9 +298,11 @@ if GUI_MODE:
             super().__init__()
             self.title("EnpaiManage (Enpai Dev)")
             self.geometry("1150x850")
+            self.minsize(760, 600)
             self.configure(fg_color=COLOR_BG)
             self.cfg = load_config()
             self.records = []
+            self.trends_requested = False
             
             # Animation Background
             self.snow = SnowBackground(self)
@@ -309,43 +313,55 @@ if GUI_MODE:
             self.after(5000, self.auto_sync)
 
         def init_ui(self):
-            self.grid_rowconfigure(0, weight=1)
+            self.grid_rowconfigure(1, weight=1)
             self.grid_columnconfigure(1, weight=1)
-            
-            # Sidebar
-            self.sidebar = ctk.CTkFrame(self, corner_radius=0, width=240, fg_color=COLOR_SIDE)
-            self.sidebar.grid(row=0, column=0, sticky="nsew")
+
+            header = ctk.CTkFrame(self, fg_color="transparent")
+            header.grid(row=0, column=0, columnspan=2, sticky="ew", padx=24, pady=(18, 12))
+            ctk.CTkLabel(
+                header, text="ENPAI-MANAGE", text_color=COLOR_TEXT,
+                font=ctk.CTkFont(family="Segoe UI", size=31, weight="bold"),
+            ).pack()
+            ctk.CTkLabel(
+                header, text="ENPAI DEV", text_color=COLOR_ACCENT,
+                font=ctk.CTkFont(size=11, weight="bold"),
+            ).pack()
+
+            self.sidebar = ctk.CTkFrame(
+                self, corner_radius=18, width=176, fg_color=COLOR_SIDE,
+                border_width=1, border_color=COLOR_PANEL,
+            )
+            self.sidebar.grid(row=1, column=0, sticky="nsew", padx=(18, 0), pady=(0, 18))
             self.sidebar.grid_propagate(False)
-            
-            self.lbl_logo = ctk.CTkLabel(self.sidebar, text="ENPAI DEV", font=ctk.CTkFont(family="Outfit", size=28, weight="bold"), text_color=COLOR_ACCENT)
-            self.lbl_logo.pack(pady=(40, 50))
-            
-            self.btn_repos = ctk.CTkButton(self.sidebar, text="  📂 Repolar", fg_color="transparent", anchor="w", font=ctk.CTkFont(size=15), height=45, command=lambda: self.show_page(self.page_repos))
-            self.btn_repos.pack(fill="x", padx=15, pady=5)
-            
-            self.btn_trend = ctk.CTkButton(self.sidebar, text="  🔥 Trend Keşfet", fg_color="transparent", anchor="w", font=ctk.CTkFont(size=15), height=45, command=lambda: self.show_page(self.page_trending))
-            self.btn_trend.pack(fill="x", padx=15, pady=5)
-            
-            self.btn_settings = ctk.CTkButton(self.sidebar, text="  ⚙️ Ayarlar", fg_color="transparent", anchor="w", font=ctk.CTkFont(size=15), height=45, command=lambda: self.show_page(self.page_settings))
-            self.btn_settings.pack(fill="x", padx=15, pady=5)
-            
-            ctk.CTkFrame(self.sidebar, fg_color="transparent").pack(expand=True)
-            
-            self.btn_readme = ctk.CTkButton(self.sidebar, text="📝 Profil README", fg_color=COLOR_SUCCESS, hover_color="#059669", font=ctk.CTkFont(weight="bold"), height=40, command=self.gen_readme)
-            self.btn_readme.pack(fill="x", padx=20, pady=(10, 5))
-            
-            self.lbl_author = ctk.CTkLabel(self.sidebar, text="By Enous", font=ctk.CTkFont(size=11), text_color="#4b5563")
-            self.lbl_author.pack(pady=(0, 25))
             
             # Pages Container
             self.container = ctk.CTkFrame(self, fg_color="transparent")
-            self.container.grid(row=0, column=1, sticky="nsew", padx=30, pady=30)
+            self.container.grid(row=1, column=1, sticky="nsew", padx=18, pady=(0, 18))
             self.container.grid_rowconfigure(0, weight=1)
             self.container.grid_columnconfigure(0, weight=1)
             
             self.page_repos = ctk.CTkFrame(self.container, fg_color="transparent")
             self.page_trending = ctk.CTkFrame(self.container, fg_color="transparent")
             self.page_settings = ctk.CTkFrame(self.container, fg_color="transparent")
+
+            self.navigation = {}
+            for name, page in (
+                ("Repolar", self.page_repos),
+                ("Trend Keşfet", self.page_trending),
+                ("Ayarlar", self.page_settings),
+            ):
+                button = ctk.CTkButton(
+                    self.sidebar, text=name, fg_color="transparent", hover_color=COLOR_PANEL,
+                    anchor="w", height=40, corner_radius=10,
+                    command=lambda target=page: self.show_page(target),
+                )
+                button.pack(fill="x", padx=12, pady=(8, 0))
+                self.navigation[page] = button
+            self.btn_readme = ctk.CTkButton(
+                self.sidebar, text="Profil README", fg_color=COLOR_PANEL, hover_color="#304c72",
+                text_color=COLOR_ACCENT, height=40, corner_radius=10, command=self.gen_readme,
+            )
+            self.btn_readme.pack(side="bottom", fill="x", padx=12, pady=12)
             
             self.setup_repos_page()
             self.setup_trending_page()
@@ -353,51 +369,60 @@ if GUI_MODE:
             self.show_page(self.page_repos)
 
         def show_page(self, page):
-            self.page_repos.grid_forget()
-            self.page_trending.grid_forget()
-            self.page_settings.grid_forget()
+            for target, button in self.navigation.items():
+                target.grid_remove()
+                button.configure(
+                    fg_color=COLOR_PANEL if target is page else "transparent",
+                    text_color=COLOR_ACCENT if target is page else COLOR_MUTED,
+                )
             page.grid(row=0, column=0, sticky="nsew")
-            self.btn_repos.configure(fg_color=COLOR_PANEL if page==self.page_repos else "transparent")
-            self.btn_trend.configure(fg_color=COLOR_PANEL if page==self.page_trending else "transparent")
-            self.btn_settings.configure(fg_color=COLOR_PANEL if page==self.page_settings else "transparent")
+            if page is self.page_trending and not self.trends_requested:
+                self.load_trends()
 
         def setup_repos_page(self):
-            # Header section
+            self.page_repos.grid_columnconfigure(0, weight=1)
+            self.page_repos.grid_rowconfigure(3, weight=1)
             self.url_frame = ctk.CTkFrame(self.page_repos, fg_color=COLOR_SIDE, corner_radius=15, border_width=1, border_color=COLOR_PANEL)
-            self.url_frame.pack(fill="x", pady=(0, 25), padx=5)
+            self.url_frame.grid(row=0, column=0, sticky="ew")
             
-            ctk.CTkLabel(self.url_frame, text="GitHub Linkleri (Satır Satır)", font=ctk.CTkFont(size=14, weight="bold")).pack(anchor="w", padx=20, pady=(15, 5))
-            self.url_in = ctk.CTkTextbox(self.url_frame, height=110, fg_color=COLOR_BG, border_width=0)
-            self.url_in.pack(fill="x", padx=20, pady=(0, 15))
+            ctk.CTkLabel(self.url_frame, text="GITHUB BAĞLANTILARI", text_color=COLOR_ACCENT, font=ctk.CTkFont(size=13, weight="bold")).pack(anchor="w", padx=16, pady=(12, 5))
+            self.url_in = ctk.CTkTextbox(self.url_frame, height=76, fg_color=COLOR_INPUT, border_width=1, border_color="#225777", corner_radius=10)
+            self.url_in.pack(fill="x", padx=16, pady=(0, 10))
             
             btn_clone_frame = ctk.CTkFrame(self.url_frame, fg_color="transparent")
-            btn_clone_frame.pack(fill="x", padx=20, pady=(0, 15))
-            self.lbl_status = ctk.CTkLabel(btn_clone_frame, text="Hazır.", text_color="#94a3b8", font=ctk.CTkFont(size=12))
-            self.lbl_status.pack(side="left")
-            self.btn_clone = ctk.CTkButton(btn_clone_frame, text="🚀 İndirmeye Başla", fg_color=COLOR_BTN, font=ctk.CTkFont(weight="bold"), width=160, command=self.start_clone)
-            self.btn_clone.pack(side="right")
-            
-            self.prog = ctk.CTkProgressBar(self.page_repos, progress_color=COLOR_ACCENT, height=10)
+            btn_clone_frame.pack(fill="x", padx=16, pady=(0, 12))
+            btn_clone_frame.grid_columnconfigure(0, weight=1)
+            self.lbl_status = ctk.CTkLabel(
+                btn_clone_frame, text="Her depoyu ayrı satıra yazın.", width=0,
+                text_color=COLOR_MUTED, font=ctk.CTkFont(size=12), justify="left", anchor="w",
+            )
+            self.lbl_status.grid(row=0, column=0, sticky="ew", padx=(0, 12))
+            btn_clone_frame.bind("<Configure>", lambda event: self.lbl_status.configure(wraplength=max(100, event.width - 174)))
+            self.btn_clone = ctk.CTkButton(btn_clone_frame, text="İndirmeye Başla", fg_color=COLOR_ACCENT, text_color=COLOR_BG, hover_color="#7dd3fc", height=36, corner_radius=10, font=ctk.CTkFont(weight="bold"), width=150, command=self.start_clone)
+            self.btn_clone.grid(row=0, column=1, sticky="e")
+
+            self.prog = ctk.CTkProgressBar(self.url_frame, progress_color=COLOR_ACCENT, height=5)
             self.prog.set(0)
             
             # List section
             self.list_header = ctk.CTkFrame(self.page_repos, fg_color="transparent")
-            self.list_header.pack(fill="x", pady=(15, 10))
-            ctk.CTkLabel(self.list_header, text="Repo Koleksiyonu", font=ctk.CTkFont(size=20, weight="bold")).pack(side="left")
+            self.list_header.grid(row=1, column=0, sticky="ew", pady=(12, 6))
+            self.lbl_collection = ctk.CTkLabel(self.list_header, text="Repo Koleksiyonu", font=ctk.CTkFont(size=20, weight="bold"))
+            self.lbl_collection.pack(side="left")
             
             self.cat_var = ctk.StringVar(value="Tümü")
             self.cb_cat = ctk.CTkOptionMenu(self.list_header, variable=self.cat_var, values=["Tümü", "AI-ML", "Security", "Web", "Tools", "Python", "Other"], fg_color=COLOR_PANEL, button_color=COLOR_PANEL, command=lambda e: self.filter_list())
             self.cb_cat.pack(side="right")
             
             self.ent_search = ctk.CTkEntry(self.page_repos, placeholder_text="İsim ile filtrele...", height=45, fg_color=COLOR_SIDE, border_color=COLOR_PANEL)
-            self.ent_search.pack(fill="x", pady=(0, 15))
+            self.ent_search.grid(row=2, column=0, sticky="ew", pady=(0, 8))
             self.ent_search.bind("<KeyRelease>", lambda e: self.filter_list())
             
-            self.scroll_list = ctk.CTkScrollableFrame(self.page_repos, fg_color=COLOR_SIDE, corner_radius=15, border_width=1, border_color=COLOR_PANEL)
-            self.scroll_list.pack(fill="both", expand=True)
+            self.scroll_list = ctk.CTkScrollableFrame(self.page_repos, height=100, fg_color=COLOR_INPUT, corner_radius=16, border_width=1, border_color=COLOR_PANEL, scrollbar_button_color="#304c72")
+            self.scroll_list.grid(row=3, column=0, sticky="nsew")
             
-            self.lbl_path = ctk.CTkLabel(self.page_repos, text="", text_color="#4b5563", font=ctk.CTkFont(size=11))
-            self.lbl_path.pack(anchor="w", pady=(10, 0))
+            self.lbl_path = ctk.CTkLabel(self.page_repos, text="", text_color=COLOR_MUTED, font=ctk.CTkFont(size=11))
+            self.lbl_path.grid(row=4, column=0, sticky="w", pady=(6, 0))
 
         def setup_trending_page(self):
             frame = ctk.CTkFrame(self.page_trending, fg_color=COLOR_SIDE, corner_radius=20, border_width=1, border_color=COLOR_PANEL)
@@ -409,9 +434,9 @@ if GUI_MODE:
             self.btn_refresh_t.pack(side="right")
             self.list_t = ctk.CTkScrollableFrame(frame, fg_color=COLOR_BG, corner_radius=15)
             self.list_t.pack(fill="both", expand=True, padx=40, pady=(0, 40))
-            self.load_trends()
 
         def load_trends(self):
+            self.trends_requested = True
             for w in self.list_t.winfo_children(): w.destroy()
             ctk.CTkLabel(self.list_t, text="Yükleniyor... Lütfen bekleyin.", text_color="#94a3b8").pack(pady=50)
             self.btn_refresh_t.configure(state="disabled")
@@ -421,7 +446,7 @@ if GUI_MODE:
                     d = (dt.datetime.now() - dt.timedelta(days=7)).strftime("%Y-%m-%d")
                     url = f"https://api.github.com/search/repositories?q=created:>{d}&sort=stars&order=desc"
                     req = urllib.request.Request(url, headers={"User-Agent": "EnpaiManage"})
-                    with urllib.request.urlopen(req) as resp:
+                    with urllib.request.urlopen(req, timeout=10) as resp:
                         data = json.loads(resp.read().decode())
                         self.after(0, lambda: self.disp_trends(data.get("items", [])[:20]))
                 except Exception as e: self.after(0, lambda error=str(e): self.disp_trends_err(error))
@@ -523,8 +548,19 @@ if GUI_MODE:
         def filter_list(self):
             for widget in self.scroll_list.winfo_children(): widget.destroy()
             search, cat = self.ent_search.get().lower(), self.cat_var.get()
-            for r in reversed(self.records):
-                if (search in r['name'].lower()) and (cat == "Tümü" or r['category'] == cat): self.create_repo_item(r)
+            visible = [
+                record for record in reversed(self.records)
+                if search in record["name"].lower() and (cat == "Tümü" or record["category"] == cat)
+            ]
+            self.lbl_collection.configure(text=f"Repo Koleksiyonu · {len(visible)}")
+            if not visible:
+                message = (
+                    "Filtreye uyan depo yok." if self.records
+                    else "İlk deponuzu eklemek için yukarıya GitHub bağlantısını yazın."
+                )
+                ctk.CTkLabel(self.scroll_list, text=message, text_color=COLOR_MUTED, wraplength=320).pack(padx=14, pady=22)
+            for record in visible:
+                self.create_repo_item(record)
 
         def create_repo_item(self, repo_data):
             btn = ctk.CTkButton(self.scroll_list, text=f"  📦 {repo_data['name']}    |    📂 {repo_data['category']}    |    📅 {repo_data['date']}", 
@@ -536,7 +572,8 @@ if GUI_MODE:
             urls = [u for u in self.url_in.get("0.0", "end").split('\n') if u.strip()]
             if not urls or self.btn_clone.cget("state") == "disabled": return
             self.btn_clone.configure(state="disabled")
-            self.prog.pack(fill="x", pady=(5, 15)); self.prog.set(0)
+            self.prog.pack(fill="x", padx=16, pady=(0, 12))
+            self.prog.set(0)
             q = queue.Queue()
             def worker():
                 total, success = len(urls), 0
