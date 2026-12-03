@@ -13,21 +13,30 @@
 - **🔄 Canlı Senkronizasyon & Hızlı Arama**: Klasörden sildiğiniz bir dosya uygulamadan da anında silinir. İsme veya kategoriye göre anında filtreleme yapabilirsiniz.
 - **📝 Profil README Oluşturucu**: Koleksiyonunuzu şık bir Markdown listesi olarak dışa aktarın ve GitHub profilinizde sergileyin.
 - **💻 VS Code & Git Entegrasyonu**: Repoları tek tıkla VS Code'da açın veya `git pull` ile anında güncelleyin.
-- **⚡ Tam Sürüm Uyumluluğu**: PyQt6 yerine tamamen Python tabanlı **CustomTkinter** kullanılmıştır. Python 3.14 gibi en yeni ve deneysel sürümlerde bile sorunsuz çalışır.
 
 ---
 
-## 🛠️ Başlangıç
+## 🛠️ Kurulum
 
-1.  **Kurulum**: `kurulum.bat` dosyasına sağ tıklayıp "Yönetici Olarak Çalıştır" diyerek gerekli kütüphaneleri (CustomTkinter) yükleyin.
-2.  **Başlat**: `baslat.bat` ile uygulamayı açın.
-3.  **Yapay Zeka Analizi**: Kodları analiz etmek için [Groq Cloud](https://console.groq.com/) üzerinden ücretsiz bir API key alıp Ayarlar kısmına yapıştırın.
-4.  **Kullanım**: Repoları listelemek veya klonlamak için ilgili Github linklerini ana ekrandan yapıştırın ve indirmeyi başlatın.
+Windows’ta Python, pip ve Git gerekir. Proje klasöründe önce `kurulum.bat`, sonra `baslat.bat` dosyasını çalıştırın. Mevcut Windows başlatıcısı yönetici izni isteyebilir. [Python bağımlılıkları](requirements.txt)
+
+## Kullanım
+
+1. **Ayarlar** bölümünden depoların indirileceği ana klasörü seçin.
+2. Ana ekrana GitHub depo bağlantısını yapıştırın. Birden fazla bağlantı için her adresi ayrı satıra yazın. Örnek bağlantı olarak `https://github.com/Enous/Enpai-Analiz` kullanabilirsiniz.
+3. **İndirmeye Başla** düğmesine basın. Uygulama indirilen depoyu kategorisine göre klasörler ve listeler.
+4. Listeden depoyu seçerek ayrıntıları açabilir, Git ile güncelleyebilir veya VS Code kuruluysa editörde açabilirsiniz.
+
+Klonlama başarısız olursa sonuç alanında hata görünür. Aynı bağlantıyla tekrar deneme yapabilirsiniz. Uygulama mevcut dolu hedef klasörün üzerine yazmaz.
+
+## İsteğe bağlı yapay zekâ analizi
+
+Klonlama için Groq anahtarı gerekmez. Yapay zekâ özeti için [Groq Cloud](https://console.groq.com/) anahtarını **Ayarlar** bölümüne ekleyin, ardından bir deponun ayrıntılarından analizi başlatın. Bu işlem, seçili proje dosyalarından kısa metin parçalarını özetlenmek üzere Groq’a gönderir.
 
 ---
 
 ## 🔒 Güvenlik ve Yetki
-Uygulama, Windows üzerindeki kilitli klasörleri ve Git izinlerini sorunsuz yönetebilmek için otomatik olarak **Yönetici yetkisi** ister. Tüm verileriniz (GitHub Token, Groq API Key vb.) yalnızca kendi yerel bilgisayarınızda (`~/.config/enpaimanage/`) şifresiz ama güvenli bir şekilde saklanır, dışarıya aktarılmaz.
+Windows başlatıcısı yönetici izni isteyebilir. Groq anahtarı yerel `~/.config/enpaimanage/config.json` dosyasında düz metin olarak saklanır.
 
 ---
 
