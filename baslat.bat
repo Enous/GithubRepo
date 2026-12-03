@@ -1,14 +1,17 @@
 @echo off
-title EnpaiManage
+setlocal
+pushd "%~dp0" || exit /b 1
 
-echo [*] Gerekli kutuphaneler denetleniyor...
-python -m pip install customtkinter >nul 2>&1
+call kurulum.bat --otomatik
+if errorlevel 1 goto hata
+".venv\Scripts\python.exe" enpai_manage.py
+if errorlevel 1 goto hata
 
-echo [*] Uygulama baslatiliyor...
-python enpai_manage.py
+popd
+exit /b 0
 
-if %errorlevel% neq 0 (
-    echo [!] Uygulama baslatilamadi. 
-    echo     Eger kütüphaneler eksikse kurulum.bat dosyasini calistirin.
-    pause
-)
+:hata
+echo [HATA] GithubRepo baslatilamadi. Yukaridaki mesaji kontrol edin.
+popd
+pause
+exit /b 1

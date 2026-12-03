@@ -18,7 +18,7 @@
 
 ## 🛠️ Kurulum
 
-Windows’ta Python, pip ve Git gerekir. Proje klasöründe önce `kurulum.bat`, sonra `baslat.bat` dosyasını çalıştırın. Mevcut Windows başlatıcısı yönetici izni isteyebilir. [Python bağımlılıkları](requirements.txt)
+Windows’ta Python 3 (Tkinter ile), pip ve Git gerekir. Proje klasöründe **`baslat.bat`** dosyasına çift tıklayın. İlk açılışta `.venv` klasörü oluşturulur ve gereken paketler oraya kurulur. Sonraki açılışlarda aynı ortam kullanılır. Elle kurulum veya onarım için `kurulum.bat` dosyasını çalıştırabilirsiniz. [Python bağımlılıkları](requirements.txt)
 
 ## Kullanım
 
@@ -36,7 +36,7 @@ Klonlama için Groq anahtarı gerekmez. Yapay zekâ özeti için [Groq Cloud](ht
 ---
 
 ## 🔒 Güvenlik ve Yetki
-Windows başlatıcısı yönetici izni isteyebilir. Groq anahtarı yerel `~/.config/enpaimanage/config.json` dosyasında düz metin olarak saklanır.
+Groq anahtarı yerel `~/.config/enpaimanage/config.json` dosyasında düz metin olarak saklanır.
 
 ---
 

@@ -15,7 +15,6 @@ import io
 import urllib.request
 import urllib.error
 import shutil
-import ctypes
 import stat
 import threading
 import queue
@@ -618,25 +617,14 @@ if GUI_MODE:
                 self.after(100, check_queue)
             threading.Thread(target=worker, daemon=True).start(); check_queue()
 
-def is_admin():
-    try: return ctypes.windll.shell32.IsUserAnAdmin()
-    except: return False
-
 def main():
-    if not is_admin():
-        script_path = os.path.abspath(sys.argv[0])
-        work_dir = os.path.dirname(script_path)
-        ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, f'"{script_path}"', work_dir, 1); sys.exit()
-    if GUI_MODE:
-        app = EnpaiGUI(); app.mainloop()
-    else:
-        print("\n[!] HATA: Arayuz baslatilamadi.")
-        print("[!] Kutuphaneler eksik veya Python surumunuz (ornegin Python 3.14) desteklenmiyor olabilir.")
-        print("-" * 50)
-        print("HATA DETAYI:")
-        print(GUI_ERROR)
-        print("-" * 50)
-        print("[!] Lutfen 'kurulum.bat' dosyasini yonetici olarak calistirin.\n")
-        input("Cikmak icin ENTER'a basin...")
+    if not GUI_MODE:
+        print(f"Arayüz başlatılamadı: {GUI_ERROR}", file=sys.stderr)
+        print("Bağımlılıkları kurmak için kurulum.bat dosyasını çalıştırın.", file=sys.stderr)
+        return 1
+    app = EnpaiGUI()
+    app.mainloop()
+    return 0
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    sys.exit(main())
