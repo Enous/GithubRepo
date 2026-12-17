@@ -1,45 +1,32 @@
-# 🌌 EnpaiManage (Enpai Dev)
+# EnpaiManage
 
-**EnpaiManage**, GitHub repolarınızı tek tıkla organize eden, yapay zeka destekli, modern arayüzlü ve akıllı bir yönetim aracıdır.
+Windows için sade bir GitHub depo yöneticisi. Depoları tek listeden klonla, ara, kategorilere ayır ve VS Code'da aç.
 
----
+## Başlangıç
 
-## 🚀 Temel Özellikler
+1. [Git](https://git-scm.com/downloads/win) kurulu olsun.
+2. Kaynak koddan başlatmak için Python **3.10+** kur ve `baslat.bat` dosyasını aç. İlk açılışta gerekli paketler proje klasöründeki `.venv` ortamına kurulur.
+3. GitHub bağlantısını veya `sahip/depo` biçimindeki adı yaz. Birden fazla depo eklemek için her satıra bir adres yaz.
 
-- **🎨 Gece Mavisi Tema & Kar Animasyonu**: CustomTkinter ile hazırlanmış, arka planında kar yağan şık ve modern "Night Blue" premium tasarım.
-- **🤖 AI Kod Analizi**: Groq Cloud entegrasyonu (Llama 3.3-70B) ile indirilen repoların ne işe yaradığını saniyeler içinde Türkçe olarak analiz edin.
-- **📊 Canlı GitHub İstatistikleri**: Depoların anlık Yıldız (Star), Fork, Açık Issue ve Dil bilgilerini doğrudan arayüzden görüntüleyin.
-- **📂 Akıllı Kategorizasyon**: Repoları otomatik olarak AI, Web, Security, Python gibi klasörlere ayırır.
-- **🔄 Canlı Senkronizasyon & Hızlı Arama**: Klasörden sildiğiniz bir dosya uygulamadan da anında silinir. İsme veya kategoriye göre anında filtreleme yapabilirsiniz.
-- **📝 Profil README Oluşturucu**: Koleksiyonunuzu şık bir Markdown listesi olarak dışa aktarın ve GitHub profilinizde sergileyin.
-- **💻 VS Code & Git Entegrasyonu**: Repoları tek tıkla VS Code'da açın veya `git pull` ile anında güncelleyin.
+Windows iş akışı başarılı olduğunda, **Actions → Windows test and portable build → Artifacts → EnpaiManage-Windows** altından taşınabilir paketi indirebilirsin. Arşivin tamamını çıkar, sonra `EnpaiManage.exe` dosyasını aç. Taşınabilir sürüm Python gerektirmez, ancak klonlama ve güncelleme için Git gerekir.
 
----
+## Koleksiyon nasıl çalışır?
 
-## 🛠️ Kurulum
+- Varsayılan koleksiyon klasörü ev dizinindeki `EnpaiRepos`. Ayarlardan değiştirebilirsin.
+- Yeni klonlar `kategori/sahip/depo` altında tutulur. Önceki kayıtlar yerinde kalır.
+- **Listeden Çıkar** yalnızca koleksiyon kaydını kaldırır; diskteki dosyaları silmez.
+- **Güncelle**, yalnızca doğrudan ileri alınabilen Git güncellemelerini uygular. Yerel çalışma geçmişini birleştirmek için Git veya VS Code kullan.
+- Groq analizi isteğe bağlıdır. Açıkça onayladığında seçili dosyalardan kısa metinler Groq'a gönderilir. Anahtar yerel ayar dosyasında düz metin olarak saklanır; bu dosyayı paylaşma.
+- Uygulama başka depoların bağımlılıklarını otomatik kurmaz. Bir deponun kurulum adımlarını yalnızca kaynağına güveniyorsan kendin çalıştır.
 
-Windows’ta Python 3 (Tkinter ile), pip ve Git gerekir. Proje klasöründe **`baslat.bat`** dosyasına çift tıklayın. İlk açılışta `.venv` klasörü oluşturulur ve gereken paketler oraya kurulur. Sonraki açılışlarda aynı ortam kullanılır. Elle kurulum veya onarım için `kurulum.bat` dosyasını çalıştırabilirsiniz. [Python bağımlılıkları](requirements.txt)
+## Geliştirme
 
-## Kullanım
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python -m tests.smoke_gui
+```
 
-1. **Ayarlar** bölümünden depoların indirileceği ana klasörü seçin.
-2. Ana ekrana GitHub depo bağlantısını yapıştırın. Birden fazla bağlantı için her adresi ayrı satıra yazın. Örnek bağlantı olarak `https://github.com/Enous/Enpai-Analiz` kullanabilirsiniz.
-3. **İndirmeye Başla** düğmesine basın. Uygulama indirilen depoyu kategorisine göre klasörler ve listeler.
-4. Listeden depoyu seçerek ayrıntıları açabilir, Git ile güncelleyebilir veya VS Code kuruluysa editörde açabilirsiniz.
+Arayüz testi bir ekran oturumu gerektirir; geçici koleksiyon kullanır ve uzak klonlama çağrısını taklit eder.
 
-Klonlama başarısız olursa sonuç alanında hata görünür. Aynı bağlantıyla tekrar deneme yapabilirsiniz. Uygulama mevcut dolu hedef klasörün üzerine yazmaz.
-
-## İsteğe bağlı yapay zekâ analizi
-
-Klonlama için Groq anahtarı gerekmez. Yapay zekâ özeti için [Groq Cloud](https://console.groq.com/) anahtarını **Ayarlar** bölümüne ekleyin, ardından bir deponun ayrıntılarından analizi başlatın. Bu işlem, seçili proje dosyalarından kısa metin parçalarını özetlenmek üzere Groq’a gönderir.
-
----
-
-## 🔒 Güvenlik ve Yetki
-Groq anahtarı yerel `~/.config/enpaimanage/config.json` dosyasında düz metin olarak saklanır.
-
----
-
-**Company:** [Enpai Dev](https://github.com/Enous)  
-**Developer:** **Enous**  
-**License:** MIT
+MIT lisansı · Enous / Enpai Dev
